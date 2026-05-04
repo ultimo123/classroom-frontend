@@ -1,65 +1,109 @@
-import { CreateButton } from "@/components/refine-ui/buttons/create"
-import { DataTable } from "@/components/refine-ui/data-table/data-table"
-import { Breadcrumb } from "@/components/refine-ui/layout/breadcrumb"
-import { ListView } from "@/components/refine-ui/views/list-view"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DEPARTMENT_OPTIONS } from "@/constants"
-import { Subject } from "@/types"
-import { useTable } from "@refinedev/react-table"
-import { ColumnDef } from "@tanstack/react-table"
-import { SearchIcon } from "lucide-react"
-import { useMemo, useState } from "react"
+import { Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useTable } from "@refinedev/react-table";
+import { ColumnDef } from "@tanstack/react-table";
 
-const List = () => {
-    const [searchQuery, setSearchQuery] = useState("")
-    const [selectedDepartment, setSelectedDepartment] = useState("all")
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { ListView } from "@/components/refine-ui/views/list-view";
+import { CreateButton } from "@/components/refine-ui/buttons/create";
+import { Breadcrumb } from "@/components/refine-ui/layout/breadcrumb";
+import { DataTable } from "@/components/refine-ui/data-table/data-table";
+import { ShowButton } from "@/components/refine-ui/buttons/show";
 
-    const departmentsFilters = selectedDepartment === "all" ? [] : [{
-        field: "department",
-        operator: "eq" as const,
-        value: selectedDepartment
-    }]
-    const searchFilters = searchQuery ? [{
-        field: "name",
-        operator: "contains" as const,
-        value: searchQuery
-    }] : []
+import { Subject } from "@/types";
+import { DEPARTMENT_OPTIONS } from "@/constants";
 
-    const subjectTable = useTable<Subject>({
-        columns: useMemo<ColumnDef<Subject>[]>(() => [
+const SubjectListPage = () => {
+    const [searchQuery, setSearchQuery] = useState("");
+    const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+
+    const subjectColumns = useMemo<ColumnDef<Subject>[]>(
+        () => [
             {
                 id: "code",
-                header: () => <p className="column-title ml-2">Code</p>,
                 accessorKey: "code",
                 size: 100,
-                cell: ({ getValue }) => <Badge variant="outline">{getValue<string>()}</Badge>
-
+                header: () => <p className="column-title ml-2">Code</p>,
+                cell: ({ getValue }) => <Badge>{getValue<string>()}</Badge>,
             },
             {
                 id: "name",
-                header: () => <p className="column-title">Name</p>,
                 accessorKey: "name",
                 size: 200,
-                cell: ({ getValue }) => <span className="text-foreground">{getValue<string>()}</span>,
-                filterFn: "includesString"
+                header: () => <p className="column-title">Name</p>,
+                cell: ({ getValue }) => (
+                    <span className="text-foreground">{getValue<string>()}</span>
+                ),
+                filterFn: "includesString",
             },
             {
                 id: "department",
-                header: () => <p className="column-title">Department</p>,
-                accessorKey: "department",
+                accessorKey: "department.name",
                 size: 150,
-                cell: ({ getValue }) => <Badge variant="secondary">{getValue<string>()}</Badge>,
+                header: () => <p className="column-title">Department</p>,
+                cell: ({ getValue }) => (
+                    <Badge variant="secondary">{getValue<string>()}</Badge>
+                ),
             },
             {
                 id: "description",
-                header: () => <p className="column-title">Description</p>,
                 accessorKey: "description",
                 size: 300,
-                cell: ({ getValue }) => <span className="truncate line-clamp-2">{getValue<string>()}</span>,
-            }
-        ], []),
+                header: () => <p className="column-title">Description</p>,
+                cell: ({ getValue }) => (
+                    <span className="truncate line-clamp-2">{getValue<string>()}</span>
+                ),
+            },
+            {
+                id: "details",
+                size: 140,
+                header: () => <p className="column-title">Details</p>,
+                cell: ({ row }) => (
+                    <ShowButton
+                        resource="subjects"
+                        recordItemId={row.original.id}
+                        variant="outline"
+                        size="sm"
+                    >
+                        View
+                    </ShowButton>
+                ),
+            },
+        ],
+        []
+    );
+
+    const departmentFilters =
+        selectedDepartment === "all"
+            ? []
+            : [
+                {
+                    field: "department",
+                    operator: "eq" as const,
+                    value: selectedDepartment,
+                },
+            ];
+
+    const searchFilters = searchQuery
+        ? [
+            {
+                field: "name",
+                operator: "contains" as const,
+                value: searchQuery,
+            },
+        ]
+        : [];
+
+    const subjectTable = useTable<Subject>({
+        columns: subjectColumns,
         refineCoreProps: {
             resource: "subjects",
             pagination: {
@@ -67,16 +111,19 @@ const List = () => {
                 mode: "server",
             },
             filters: {
-                permanent: [...departmentsFilters, ...searchFilters]
+                // Compose refine filters from the current UI selections.
+                permanent: [...departmentFilters, ...searchFilters],
             },
             sorters: {
-                initial: [{
-                    field: "id",
-                    order: "desc"
-                }]
+                initial: [
+                    {
+                        field: "id",
+                        order: "desc",
+                    },
+                ],
             },
-        }
-    })
+        },
+    });
 
     return (
         <ListView>
@@ -84,38 +131,47 @@ const List = () => {
             <h1 className="page-title">Subjects</h1>
 
             <div className="intro-row">
-                <p>Quick access to essential metrics and managment tools.</p>
+                <p>Quick access to essential metrics and management tools.</p>
 
                 <div className="actions-row">
                     <div className="search-field">
-                        <SearchIcon className="search-icon" />
-                        <Input type="text" placeholder="Search by name" className="pl-10 w-full"
+                        <Search className="search-icon" />
+                        <Input
+                            type="text"
+                            placeholder="Search by name..."
+                            className="pl-10 w-full"
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onChange={(event) => setSearchQuery(event.target.value)}
                         />
                     </div>
 
-
                     <div className="flex gap-2 w-full sm:w-auto">
-                        <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Filter by department..." />
+                        <Select
+                            value={selectedDepartment}
+                            onValueChange={setSelectedDepartment}
+                        >
+                            <SelectTrigger className="">
+                                <SelectValue placeholder="Filter by department" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Departments</SelectItem>
-                                {DEPARTMENT_OPTIONS.map((department: { value: string; label: string }) => (
-                                    <SelectItem key={department.value} value={department.value}>{department.label}</SelectItem>
+                                {DEPARTMENT_OPTIONS.map((department) => (
+                                    <SelectItem key={department.value} value={department.value}>
+                                        {department.label}
+                                    </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
-                        <CreateButton />
+
+                        <CreateButton resource="subjects" />
                     </div>
                 </div>
             </div>
 
             <DataTable table={subjectTable} />
         </ListView>
-    )
-}
+    );
+};
 
-export default List
+export default SubjectListPage;
